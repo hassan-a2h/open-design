@@ -41,6 +41,40 @@
 
 ---
 
+## Manual Changes on This Branch
+
+The following files have been modified or added compared to `main`. They fall into two groups: Fireworks AI BYOK integration support, and local development environment hygiene.
+
+### 1. Environment hygiene (new)
+
+| File | Status | What changed |
+|------|--------|--------------|
+| `.gitignore` | rewritten | Replaced a large, stale ignore list with a focused set: `.env`, `.od/`, `.tmp/`, `dist/`, `.next/`, `out/`, `.astro/`, `node_modules/`, `*.tsbuildinfo`, plus a few known temp files (`open-design-working.png`, `start-app.txt`) and common patterns (`.DS_Store`, `*.log`, `playwright-report/`, `test-results/`). |
+| `.env.example` | **created** | Extracted key names from `.env` without values. Currently contains 5 Fireworks-related keys. |
+| `scripts/generate-env-example.sh` | **created** | Safe bash script that parses `.env` and writes only the key names (left of `=`) into `.env.example`. Uses `grep -o '^[A-Za-z_][A-Za-z0-9_]*'` so values are never read or emitted. |
+
+### 2. Fireworks AI BYOK integration
+
+| File | Status | What changed |
+|------|--------|--------------|
+| `apps/web/src/state/config.ts` | modified | Default provider switched from Anthropic (`claude-sonnet-4-5`) to Fireworks (`accounts/fireworks/routers/kimi-k2p6-turbo`). Added Fireworks to `KNOWN_PROVIDERS`. Added migration v2: auto-switches saved configs from `daemon` mode to `api` mode when the base URL contains `fireworks.ai` (daemon-mode CLI agents do not support Fireworks model IDs). |
+| `apps/web/src/state/maxTokens.ts` | modified | Added `accounts/fireworks/routers/kimi-k2p6-turbo` override at **245,760** output tokens so multi-screen prototypes are not truncated at the 8 k fallback. |
+| `packages/contracts/src/api/chat.ts` | modified | Added `maxTokens?: number` to `ChatRequest` contract so the web/daemon boundary can forward the token budget. |
+| `apps/web/src/providers/daemon.ts` | modified | Threaded `maxTokens` through `DaemonStreamOptions` and into the JSON request body (only sent when it is a number). |
+| `apps/web/src/components/ProjectView.tsx` | modified | Passed `effectiveMaxTokens(config)` into the `streamViaDaemon` call. |
+| `apps/daemon/src/prompts/system.ts` | modified | Added a **multi-turn screen continuation rule** to the system prompt: when the user asks for many screens and they cannot all fit in one turn, generate as many standalone screen files as the budget allows, update `index.html`, tell the user which screens remain, and continue in the next turn. |
+| `apps/web/next-env.d.ts` | modified | Changed the generated Next.js types import from `./.next/types/routes.d.ts` to `./.next/dev/types/routes.d.ts` (matches the current Next.js dev server output path). |
+
+### Quick regeneration
+
+If `.env` is updated and you need a fresh `.env.example` without exposing values:
+
+```bash
+./scripts/generate-env-example.sh
+```
+
+---
+
 ## Why this exists
 
 Anthropic's [Claude Design][cd] (released 2026-04-17, Opus 4.7) showed what happens when an LLM stops writing prose and starts shipping design artifacts. It went viral — and stayed closed-source, paid-only, cloud-only, locked to Anthropic's model and Anthropic's skills. There is no checkout, no self-host, no Vercel deploy, no swap-in-your-own-agent.
