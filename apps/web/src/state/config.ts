@@ -19,7 +19,7 @@ import {
 } from '../utils/notifications';
 
 const STORAGE_KEY = 'open-design:config';
-const CONFIG_MIGRATION_VERSION = 1;
+const CONFIG_MIGRATION_VERSION = 2;
 
 // Hatched out of the box, but tucked away — the user has to go through
 // either the entry-view "adopt a pet" callout or Settings → Pets to
@@ -57,18 +57,18 @@ export const DEFAULT_ORBIT: OrbitConfig = {
 };
 
 export const DEFAULT_CONFIG: AppConfig = {
-  mode: 'daemon',
+  mode: 'api',
   apiKey: '',
-  baseUrl: 'https://api.anthropic.com',
-  model: 'claude-sonnet-4-5',
+  baseUrl: 'https://api.fireworks.ai/inference/v1',
+  model: 'accounts/fireworks/routers/kimi-k2p6-turbo',
   // New configs should be explicit. loadConfig() still detects parsed legacy
   // saved configs that did not have this field and migrates those from their
   // saved baseUrl/model before applying the current migration version.
-  apiProtocol: 'anthropic',
+  apiProtocol: 'openai',
   apiVersion: '',
   apiProtocolConfigs: {},
   configMigrationVersion: CONFIG_MIGRATION_VERSION,
-  apiProviderBaseUrl: 'https://api.anthropic.com',
+  apiProviderBaseUrl: 'https://api.fireworks.ai/inference/v1',
   agentId: null,
   skillId: null,
   designSystemId: null,
@@ -139,6 +139,13 @@ export const KNOWN_PROVIDERS: KnownProvider[] = [
       'MiniMax-M2.1',
       'MiniMax-M2',
     ],
+  },
+  {
+    label: 'Fireworks AI',
+    protocol: 'openai',
+    baseUrl: 'https://api.fireworks.ai/inference/v1',
+    model: 'accounts/fireworks/routers/kimi-k2p6-turbo',
+    models: ['accounts/fireworks/routers/kimi-k2p6-turbo'],
   },
   {
     label: 'OpenAI',
@@ -359,6 +366,17 @@ export function loadConfig(): AppConfig {
           (p) => p.baseUrl === merged.baseUrl,
         );
         merged.apiProviderBaseUrl = knownProvider?.baseUrl ?? null;
+      }
+      // Migration v2: Fireworks BYOK setups were defaulting to daemon mode,
+      // but daemon-mode CLI agents don't support Fireworks model IDs.
+      // Switch to API mode so the proxy path is used and the full output
+      // token budget (245K) is available.
+      if (
+        merged.mode === 'daemon' &&
+        typeof merged.baseUrl === 'string' &&
+        merged.baseUrl.includes('fireworks.ai')
+      ) {
+        merged.mode = 'api';
       }
       merged.configMigrationVersion = CONFIG_MIGRATION_VERSION;
     }
