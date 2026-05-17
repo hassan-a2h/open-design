@@ -32,6 +32,10 @@ const OVERRIDES: Record<string, number> = {
   'deepseek-v4-pro': 384000,
   'deepseek-v4-flash': 384000,
 
+  // Fireworks FirePass router. Supports 245k output tokens; cap at that
+  // ceiling so multi-screen prototypes aren't truncated at the 8k fallback.
+  'accounts/fireworks/routers/kimi-k2p6-turbo': 245760,
+
   // Ollama Cloud models. LiteLLM keys this set under `ollama/`-prefixed
   // ids (many with `-cloud` suffixes), so the bare model-id lookups never
   // match. Add overrides so chat doesn't silently clip at 8192 tokens.
