@@ -163,6 +163,7 @@ export interface DaemonStreamOptions {
   model?: string | null;
   reasoning?: string | null;
   research?: ResearchOptions;
+  maxTokens?: number;
   initialLastEventId?: string | null;
   onRunCreated?: (runId: string) => void;
   onRunStatus?: (status: ChatRunStatus) => void;
@@ -210,6 +211,7 @@ export async function streamViaDaemon({
   model,
   reasoning,
   research,
+  maxTokens,
   initialLastEventId,
   onRunCreated,
   onRunStatus,
@@ -235,6 +237,7 @@ export async function streamViaDaemon({
     model: model ?? null,
     reasoning: reasoning ?? null,
     ...(research ? { research } : {}),
+    ...(typeof maxTokens === 'number' ? { maxTokens } : {}),
   };
   const body = JSON.stringify(request);
 
