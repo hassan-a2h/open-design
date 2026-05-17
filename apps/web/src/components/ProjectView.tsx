@@ -1887,6 +1887,7 @@ export function ProjectView({
           research: meta?.research,
           model: choice?.model ?? null,
           reasoning: choice?.reasoning ?? null,
+          maxTokens: effectiveMaxTokens(config),
           onRunCreated: (runId) => {
             updateMessageById(assistantId, (prev) => ({ ...prev, runId, runStatus: 'queued' }), true);
           },
