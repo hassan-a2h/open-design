@@ -33,6 +33,7 @@ export interface ChatRequest {
   model?: string | null;
   reasoning?: string | null;
   research?: ResearchOptions;
+  maxTokens?: number;
 }
 
 export interface ChatRunCreateRequest extends ChatRequest {
